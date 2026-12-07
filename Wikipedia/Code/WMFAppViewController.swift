@@ -1335,6 +1335,8 @@ final class WMFAppViewController: UITabBarController, AppTabBarDelegate {
             if let articleURL = activity.wmf_linkURL() {
                 tabBarCoordinator.places.viewController.updateViewModeToMap()
                 tabBarCoordinator.places.viewController.showArticleURL(articleURL)
+            } else if let location = activity.wmf_placesLocation() {
+                tabBarCoordinator.places.viewController.showLocation(location)
             }
 
         case .random:
