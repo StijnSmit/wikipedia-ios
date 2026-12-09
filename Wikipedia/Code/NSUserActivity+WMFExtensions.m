@@ -71,7 +71,30 @@ __attribute__((annotate("returns_localized_nsstring"))) static inline NSString *
     }
     NSUserActivity *activity = [self wmf_pageActivityWithName:@"Places"];
     activity.webpageURL = articleURL;
+
+    // wikipedia://places?lat=52.35&lon=4.83 opens Places at the given coordinates
+    NSString *latitude = [activityURL wmf_valueForQueryKey:@"lat"];
+    NSString *longitude = [activityURL wmf_valueForQueryKey:@"lon"];
+    NSScanner *latitudeScanner = [NSScanner scannerWithString:latitude ?: @""];
+    NSScanner *longitudeScanner = [NSScanner scannerWithString:longitude ?: @""];
+    double lat = 0, lon = 0;
+    // isAtEnd rejects trailing garbage such as "52abc"
+    if ([latitudeScanner scanDouble:&lat] && latitudeScanner.isAtEnd && [longitudeScanner scanDouble:&lon] && longitudeScanner.isAtEnd && CLLocationCoordinate2DIsValid(CLLocationCoordinate2DMake(lat, lon))) {
+        NSMutableDictionary *userInfo = [activity.userInfo mutableCopy] ?: [NSMutableDictionary dictionary];
+        userInfo[@"WMFLatitude"] = @(lat);
+        userInfo[@"WMFLongitude"] = @(lon);
+        activity.userInfo = userInfo;
+    }
     return activity;
+}
+
+- (nullable CLLocation *)wmf_placesLocation {
+    NSNumber *latitude = self.userInfo[@"WMFLatitude"];
+    NSNumber *longitude = self.userInfo[@"WMFLongitude"];
+    if (self.wmf_type != WMFUserActivityTypePlaces || ![latitude isKindOfClass:[NSNumber class]] || ![longitude isKindOfClass:[NSNumber class]]) {
+        return nil;
+    }
+    return [[CLLocation alloc] initWithLatitude:latitude.doubleValue longitude:longitude.doubleValue];
 }
 
 // The page name stays "Explore": it is the activity type of Handoff and Spotlight activities that

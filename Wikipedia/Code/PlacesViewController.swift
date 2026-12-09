@@ -2037,6 +2037,17 @@ class PlacesViewController: ArticleLocationCollectionViewController, UISearchBar
         recenterOnUserLocation(self)
     }
 
+    /// Shows the given location instead of the user's current location, e.g. when another app asked for it.
+    @objc public func showLocation(_ location: CLLocation) {
+        guard view != nil else { // force view instantiation
+            return
+        }
+        panMapToNextLocationUpdate = false // the requested location wins over the current location
+        let region = [location.coordinate].wmf_boundingRegion(with: 10000)
+        mapRegion = region
+        performDefaultSearch(withRegion: region)
+    }
+
     @objc public func showArticleURL(_ articleURL: URL) {
         guard let article = dataStore.fetchArticle(with: articleURL), let title = articleURL.wmf_title,
               view != nil else { // force view instantiation
